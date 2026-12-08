@@ -329,7 +329,7 @@ function cropPic(box, cls) {
 }
 const money = n => n.toLocaleString('ko-KR') + '원';
 const key = 'goods.' + GD.id;
-let saved = {}, storageOK = true, cart = [], copyText = '', rows = [], lastTotal = 0, lastCount = 0;
+let saved = {}, storageOK = true, cart = [], copyText = '', rows = [], lastTotal = 0, lastPerk = 0, lastCount = 0;
 try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { storageOK = false; }
 if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
 if (GUSER && GSERVER !== null) { saved = GSERVER; storageOK = true; }
@@ -381,6 +381,7 @@ GD.groups.forEach((g, i) => {
     const pic = (src, cls) => { const im = node('img', undefined, cls); im.src = src; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; return im; };
     if (g.box) card.append(cropPic(g.box, 'gd-thumb'));
     if (g.img) card.append(pic(g.img, 'gd-hero'));
+    if (g.no_perk) card.append(node('p', '구매 특전 금액에 포함되지 않음', 'gd-detail'));
     if (g.limit !== null && g.limit !== undefined) card.append(node('p', '1인 총 ' + g.limit + '개까지', 'gd-detail'));
     else if (g.limit_each) card.append(node('p', (g.types && g.types.length > 1 ? '옵션별 ' : '') + '1인 ' + g.limit_each + '개까지', 'gd-detail'));
     const detail = [g.size, g.material, g.contents].filter(Boolean).join(' · ');
@@ -418,24 +419,24 @@ function change(i, j, delta) {
     quantities[i][j] = Math.max(0, quantities[i][j] + delta); update(true);
 }
 function update(persist) {
-    cart = []; rows = []; let count = 0, total = 0; const store = Object.create(null);
+    cart = []; rows = []; let count = 0, total = 0, perkTotal = 0; const store = Object.create(null);
     GD.groups.forEach((g, i) => {
         const sum = quantities[i].reduce((a, b) => a + b, 0), max = g.limit ?? 9999;
         controls[i].forEach((c, j) => {
             const q = quantities[i][j]; c.out.textContent = q; c.minus.disabled = q === 0;
             c.plus.setAttribute('aria-disabled', String(c.sold || sum >= max || q >= (g.limit_each ?? 9999)));
             if (!q) return;
-            store[identity(g, c.t)] = q; count += q; total += q * g.price;
+            store[identity(g, c.t)] = q; count += q; total += q * g.price; if (!g.no_perk) perkTotal += q * g.price;
             cart.push(g.name + ' · ' + c.t + ' ×' + q + ' = ' + money(q * g.price) + (c.sold ? ' · ⚠️ 품절' : ''));
             rows.push({sec: g.section || '', no: g.no || '', name: g.name, type: c.t, price: g.price, q, box: (!g.random && g.boxes && g.boxes[j]) || g.box || null, img: (g.imgs && (g.imgs[j] || (g.imgs.length === 1 ? g.imgs[0] : ''))) || g.img || ''});
         });
     });
     el('lines').replaceChildren(...(cart.length ? cart.map(s => node('div', s, 'gd-line')) : [node('p', '담은 상품이 없습니다.')]));
     el('count').textContent = '총 ' + count.toLocaleString('ko-KR') + '개'; el('total').textContent = money(total);
-    const {got,next} = perkState(total);
-    el('perks').replaceChildren(...[got ? node('p', '🎁 ' + got.text + ' · 받음') : null, next ? node('p', '다음: ' + next.text + ' · ' + money(next.min - total) + ' 더') : null].filter(Boolean));
+    const {got,next} = perkState(perkTotal);
+    el('perks').replaceChildren(...[perkTotal !== total && (GD.perks || []).length ? node('p', '특전 기준 ' + money(perkTotal) + ' (제외 상품 ' + money(total - perkTotal) + ' 빼고)') : null, got ? node('p', '🎁 ' + got.text + ' · 받음') : null, next ? node('p', '다음: ' + next.text + ' · ' + money(next.min - perkTotal) + ' 더') : null].filter(Boolean));
     copyText = [GD.event, ...cart, '총 ' + count + '개 · 합계 ' + money(total)].join('\n');
-    lastTotal = total; lastCount = count; el('bill').disabled = cart.length === 0;
+    lastTotal = total; lastPerk = perkTotal; lastCount = count; el('bill').disabled = cart.length === 0;
     el('copy').disabled = el('clear').disabled = cart.length === 0;
     if (persist) {
         if (!GUSER) { try { localStorage.setItem(key, JSON.stringify(store)); storageOK = true; } catch (e) { storageOK = false; } }
@@ -467,13 +468,13 @@ function showBill() {
         row.append(pc, nm, node('td', money(r.price), 'n cp'), node('td', String(r.q), 'n cq'), node('td', money(r.price * r.q), 'n'));
         tb.append(row);
     });
-    const {got,next} = perkState(lastTotal);
+    const {got,next} = perkState(lastPerk);
     const sum = tr([[''], ['합계 · ' + lastCount + '개'], ['', 'cp'], ['', 'cq'], [money(lastTotal), 'n']], 'sum');
     tf.append(sum);
-    if (got || next) { const r = node('tr'), c = node('td', (got ? '🎁 구매 특전: ' + got.text : '구매 특전 없음') + (next ? ' (다음 단계 ' + next.text + '까지 ' + money(next.min - lastTotal) + ')' : '')); c.colSpan = 5; c.style.fontWeight = '400'; r.append(c); tf.append(r); }
+    if (got || next) { const r = node('tr'), c = node('td', (got ? '🎁 구매 특전: ' + got.text : '구매 특전 없음') + (lastPerk !== lastTotal ? ' · 특전 기준 ' + money(lastPerk) : '') + (next ? ' (다음 단계 ' + next.text + '까지 ' + money(next.min - lastPerk) + ')' : '')); c.colSpan = 5; c.style.fontWeight = '400'; r.append(c); tf.append(r); }
     t.append(th, tb, tf);
     const meta = node('div', undefined, 'meta');
-    meta.append(node('div', '작성 ' + stamp + ' · 다모아 굿즈 계산기(예상 금액이며 실제 결제는 현장 기준)'));
+    meta.append(node('div', '작성 ' + stamp + ' · 다모아 굿즈 계산기(예상 금액이며 실제 결제는 현장·판매처 기준)'));
     (GD.notes || []).filter(n => /결제 가능 수단|구매 수량 제한 안내/.test(n)).forEach(n => meta.append(node('div', n)));
     box.append(t, meta);
     el('billwrap').hidden = false; el('billclose').focus();
@@ -530,5 +531,5 @@ window.addEventListener('resize', measure); measure();
 <script>(function(){function sync(){var v=window.damoaTheme?damoaTheme.get():'auto',b=document.querySelectorAll('[data-theme-set]');for(var i=0;i<b.length;i++)b[i].setAttribute('aria-checked',b[i].getAttribute('data-theme-set')===v?'true':'false');}document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-theme-set]'),w=e.target.closest&&e.target.closest('.ui-th');if(t&&window.damoaTheme){damoaTheme.set(t.getAttribute('data-theme-set'));sync();}var o=document.querySelectorAll('.ui-th.on');for(var i=0;i<o.length;i++){if(o[i]!==w||t){o[i].classList.remove('on');o[i].firstElementChild.setAttribute('aria-expanded','false');}}if(w&&!t&&e.target.closest('.ui-th>button')){var on=w.classList.toggle('on');w.firstElementChild.setAttribute('aria-expanded',on?'true':'false');}});window.addEventListener('damoatheme',sync);})();</script>
 <script>(function(){var R=document.documentElement,K='ui.help';try{R.classList.toggle('ui-help-on',localStorage.getItem(K)==='on');}catch(e){}function add(){if(document.querySelector('.tbar .ui-help')||!document.querySelector('.help'))return;var bar=document.querySelector('.tbar');if(!bar)return;var b=document.createElement('button');b.type='button';b.className='ui-help';b.title='이 화면의 긴 설명을 펴고 접습니다';function lab(){b.textContent=R.classList.contains('ui-help-on')?'ⓘ 설명 접기':'ⓘ 설명';}lab();b.onclick=function(){var on=!R.classList.contains('ui-help-on');R.classList.toggle('ui-help-on',on);try{on?localStorage.setItem(K,'on'):localStorage.removeItem(K);}catch(e){}lab();};var hm=bar.querySelector('.ui-home')||bar.querySelector('.ui-hide');bar.insertBefore(b,hm);}add();setTimeout(add,1500);})();</script>
 <script>document.addEventListener('focusin',function(e){var t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='date')return;if(!t.min)t.min='1900-01-01';if(!t.max)t.max='2099-12-31';},true);</script>
-<p style="text-align:center;color:#8a90a2;font-size:12px;margin:24px 0">굿즈 계산기 · 담은 수량은 이 브라우저에만 저장됩니다 · 2026-11-13 기준</p></body>
+<p style="text-align:center;color:#8a90a2;font-size:12px;margin:24px 0">굿즈 계산기 · 담은 수량은 이 브라우저에만 저장됩니다 · 2026-12-08 기준</p></body>
 </html>
