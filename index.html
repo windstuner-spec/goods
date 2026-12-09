@@ -249,6 +249,14 @@ body:is(.home,.app-divstat,.app-music,.app-ev,.app-train) :is(input:not([type]),
 .gd-stock{display:inline-block;margin-left:8px;font-size:var(--fs-xs);font-weight:700;padding:1px 8px;border-radius:999px;vertical-align:middle}.gd-stock.out{background:var(--warn);color:#fff}.gd-stock.part{background:var(--gold);color:#141c33}.gd-stock.in{background:var(--paper);color:var(--ok);border:1px solid var(--line)}
 .gd-product.gd-allout{opacity:.62}.gd-qty.gd-out .gd-type{text-decoration:line-through;color:var(--muted)}.gd-outtag{font-size:var(--fs-xs);color:var(--warn);font-weight:700;white-space:nowrap}
 .gd-stockbar{font-size:var(--fs-s);color:var(--muted);margin:6px 0}.gd-stockbar.stale{color:var(--warn)}
+.gd-actions{flex-wrap:wrap}
+.gd-draw{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.gd-draw[hidden]{display:none}
+.gd-drawbar{display:flex;gap:8px;flex-wrap:wrap}.gd-drawbar button{min-height:44px}
+.gd-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.gd-chip{font-size:var(--fs-xs);padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--muted);font-variant-numeric:tabular-nums}
+.gd-chip.got{background:var(--ok);border-color:var(--ok);color:#fff}.gd-chip.dup{background:var(--gold);border-color:var(--gold);color:#141c33;font-weight:700}
+.gd-drawsum{margin:6px 0;font-size:var(--fs-s)}.gd-stats p{margin:3px 0;font-size:var(--fs-s)}.gd-stats .bad{color:var(--warn);font-weight:700}
+.gd-drawnote{margin:6px 0 0;font-size:var(--fs-xs);color:var(--muted)}.gd-drawhead{margin:14px 0 4px;font-size:var(--fs-base)}
 .gd-fold{all:unset;font:inherit}@media(min-width:761px){.gd-fold span{display:none}}</style>
 </head>
 <body class="gd-page">
@@ -322,5 +330,5 @@ document.querySelectorAll('.gd-event-count').forEach(n=>{try{const s=JSON.parse(
 <script>(function(){function sync(){var v=window.damoaTheme?damoaTheme.get():'auto',b=document.querySelectorAll('[data-theme-set]');for(var i=0;i<b.length;i++)b[i].setAttribute('aria-checked',b[i].getAttribute('data-theme-set')===v?'true':'false');}document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-theme-set]'),w=e.target.closest&&e.target.closest('.ui-th');if(t&&window.damoaTheme){damoaTheme.set(t.getAttribute('data-theme-set'));sync();}var o=document.querySelectorAll('.ui-th.on');for(var i=0;i<o.length;i++){if(o[i]!==w||t){o[i].classList.remove('on');o[i].firstElementChild.setAttribute('aria-expanded','false');}}if(w&&!t&&e.target.closest('.ui-th>button')){var on=w.classList.toggle('on');w.firstElementChild.setAttribute('aria-expanded',on?'true':'false');}});window.addEventListener('damoatheme',sync);})();</script>
 <script>(function(){var R=document.documentElement,K='ui.help';try{R.classList.toggle('ui-help-on',localStorage.getItem(K)==='on');}catch(e){}function add(){if(document.querySelector('.tbar .ui-help')||!document.querySelector('.help'))return;var bar=document.querySelector('.tbar');if(!bar)return;var b=document.createElement('button');b.type='button';b.className='ui-help';b.title='이 화면의 긴 설명을 펴고 접습니다';function lab(){b.textContent=R.classList.contains('ui-help-on')?'ⓘ 설명 접기':'ⓘ 설명';}lab();b.onclick=function(){var on=!R.classList.contains('ui-help-on');R.classList.toggle('ui-help-on',on);try{on?localStorage.setItem(K,'on'):localStorage.removeItem(K);}catch(e){}lab();};var hm=bar.querySelector('.ui-home')||bar.querySelector('.ui-hide');bar.insertBefore(b,hm);}add();setTimeout(add,1500);})();</script>
 <script>document.addEventListener('focusin',function(e){var t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='date')return;if(!t.min)t.min='1900-01-01';if(!t.max)t.max='2099-12-31';},true);</script>
-<p style="text-align:center;color:#8a90a2;font-size:12px;margin:24px 0">굿즈 계산기 · 담은 수량은 이 브라우저에만 저장됩니다 · 2026-12-08 기준</p></body>
+<p style="text-align:center;color:#8a90a2;font-size:12px;margin:24px 0">굿즈 계산기 · 담은 수량은 이 브라우저에만 저장됩니다 · 2026-12-09 기준</p></body>
 </html>
