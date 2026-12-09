@@ -547,6 +547,18 @@ function renderDraw(i, host, modal) {
         const chips = node('div', undefined, 'gd-chips'); let got = 0, dup = 0;
         for (let x = 0; x < d.n; x++) { const c = st.counts[x]; if (c > 0) got++; if (c > 1) dup += c - 1; chips.append(node('span', drawLabel(d, x) + (c ? ' ×' + c : ' · 없음'), 'gd-chip' + (c > 1 ? ' dup' : c ? ' got' : ''))); }
         kids.push(node('p', q + '개를 뽑아 ' + (q * d.k) + '장 · 받은 종 ' + got + '/' + d.n + ' · 중복 ' + dup + '장 · 못 받은 종 ' + (d.n - got) + '종', 'gd-drawsum'), chips);
+        if (GUSER) {
+            const dxb = node('button', '📒 도감에 체크', 'btn'); dxb.type = 'button';
+            dxb.onclick = () => {
+                const clean = s => String(s || '').replace(/[^A-Za-z0-9]/g, ''), ids = {};
+                for (let x = 0; x < d.n; x++) if (st.counts[x] > 0) ids['g:' + GD.id + ':' + clean(g.section) + '-' + clean(g.no) + ':' + x] = st.counts[x];
+                dxb.disabled = true; dxb.textContent = '체크 중…';
+                fetch('dex.php?api=bump', {method: 'POST', headers: {'X-Dex': '1', 'Content-Type': 'application/json'}, body: JSON.stringify({ids})})
+                    .then(r => r.json()).then(j => { dxb.textContent = j.ok ? '✓ 도감에 체크함 (' + j.kinds + '종 · 이세계 도감 굿즈 탭)' : '체크하지 못했습니다'; })
+                    .catch(() => { dxb.textContent = '체크하지 못했습니다'; });
+            };
+            kids.push(dxb);
+        }
     }
     if (st.sim) {
         const s = st.sim, box = node('div', undefined, 'gd-stats'), cost = n => n.toLocaleString('ko-KR') + '개 (' + money(n * g.price) + ')';
